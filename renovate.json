@@ -10,6 +10,14 @@
   "kubernetes": {
     "managerFilePatterns": ["/kubernetes/.+\\.ya?ml$/"]
   },
+  "packageRules": [
+    {
+      "description": "Group Intel Device Plugins operator and plugin charts so they upgrade in lockstep",
+      "matchDatasources": ["helm"],
+      "matchPackageNames": ["/^intel-device-plugins-/"],
+      "groupName": "intel-device-plugins"
+    }
+  ],
   "customManagers": [
     {
       "customType": "regex",
