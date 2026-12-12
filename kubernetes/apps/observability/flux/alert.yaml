@@ -12,11 +12,7 @@ spec:
   eventSeverity: error
   eventMetadata:
     summary: "Flux reconciliation failed"
-  # Flux Alert.spec.eventSources does not support namespace: "*" (omitting
-  # namespace matches only flux-system), so each namespace owning Flux
-  # resources is listed explicitly.
   eventSources:
-    # Flux core
     - kind: GitRepository
       name: "*"
       namespace: flux-system
@@ -30,7 +26,6 @@ spec:
       name: "*"
       namespace: flux-system
 
-    # Infrastructure
     - kind: HelmRepository
       name: "*"
       namespace: cert-manager
@@ -92,7 +87,6 @@ spec:
       name: "*"
       namespace: victoria-metrics
 
-    # Apps
     - kind: GitRepository
       name: "*"
       namespace: garage

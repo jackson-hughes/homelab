@@ -7,9 +7,6 @@ spec:
   releaseName: unpoller
   chart:
     spec:
-      # Pinned rather than ranged: the chart's repo index also carries
-      # 2.11.2-Chart6, which semver-sorts above this but ships appVersion
-      # v2.11.2 — an older unpoller than 2.4.0's v3.5.0.
       chart: unpoller
       version: "2.4.0"
       sourceRef:

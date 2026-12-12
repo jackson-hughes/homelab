@@ -1,11 +1,6 @@
 ---
-# https://taskfile.dev
-
 version: '3'
 
-# Split include: Taskfile-level `env` with `sh: op read` runs for every
-# `task` at the repo root. Include vars only apply to the tasks that need
-# B2 credentials.
 includes:
   terraform:
     taskfile: ../Taskfile.terraform.yml

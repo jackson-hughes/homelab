@@ -48,9 +48,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # A bare assignment fails loudly if the file is missing, and the test
-      # rejects an empty pin — either would otherwise make setup-terraform
-      # silently install latest.
       - name: Read pinned terraform version
         id: version
         run: |
@@ -65,7 +62,6 @@ jobs:
 
       - run: terraform fmt -check -recursive -diff
 
-      # -backend=false skips the S3 backend, so no AWS credentials are needed.
       - run: terraform init -backend=false -input=false
 
       - run: terraform validate

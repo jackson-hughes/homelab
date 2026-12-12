@@ -20,8 +20,6 @@ env:
   KUSTOMIZE_VERSION: v5.8.1
 
 jobs:
-  # Schema validation: every resource in the four kustomize trees is checked
-  # against its JSON schema (core k8s + Flux CRDs + datree CRD catalog).
   kubeconform:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -37,9 +35,6 @@ jobs:
 
       - run: ./scripts/validate-kubernetes.sh
 
-  # Render validation: flate reconciles the whole Flux graph offline, templating
-  # every HelmRelease against its real chart, so a chart version that doesn't
-  # exist or values the chart can't render fail here instead of in-cluster.
   flate-test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -49,20 +44,10 @@ jobs:
       - uses: home-operations/flate/action@618e44b5785f81a16f64217f0323f0934d638580 # v0.8.2
         with:
           cache: true
-          # The SHA pin alone doesn't pin the CLI: the action resolves the SHA
-          # to a tag via the GitHub API and falls back to "latest" on failure.
           version: "0.7.3"
 
-      # --base= forces full-tree mode: without it the action's exported
-      # FLATE_BASE (defaulting to main) flips test into changed-only mode,
-      # which errors on shallow PR checkouts.
-      # --concurrency 1 serializes reconcile: flate's default parallel DAG
-      # can livelock (home-operations/flate#828) and hang the job with no
-      # output until timeout.
       - run: flate test all --base= --path kubernetes/clusters/homelab --no-progress --concurrency 1
 
-  # PR review aid: diff the rendered cluster state against the PR's base, so
-  # review sees what actually changes in the cluster, not just the file diff.
   flate-diff:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -83,10 +68,7 @@ jobs:
 
       - name: Diff rendered manifests against base
         run: |
-          # --concurrency 1: same flate#828 livelock workaround as flate-test.
           flate diff all --path kubernetes/clusters/homelab -o github --no-progress --concurrency 1 > "$RUNNER_TEMP/flate-diff.txt"
-          # The blank line after </summary> is required: without it GitHub
-          # treats the fenced block as raw text inside the HTML element.
           {
             echo "## Cluster changes"
             echo
@@ -104,9 +86,6 @@ jobs:
             fi
           } > "$RUNNER_TEMP/flate-diff.md"
           cat "$RUNNER_TEMP/flate-diff.md" >> "$GITHUB_STEP_SUMMARY"
-          # GitHub rejects comment bodies over 65536 characters (large chart
-          # or Flux upgrades get there); the full diff stays in the step
-          # summary, whose limit is 1MiB.
           if [ "$(wc -c < "$RUNNER_TEMP/flate-diff.md")" -gt 60000 ]; then
             {
               head -c 60000 "$RUNNER_TEMP/flate-diff.md"

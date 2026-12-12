@@ -40,7 +40,6 @@ jobs:
 
       - name: Render and validate machine configs
         run: |
-          # Throwaway bundle for CI only. Never the real cluster secrets.
           talosctl gen secrets -o infra/metal/secrets.yaml
 
           schematic_id="$(topf schematic-ids --topfconfig infra/metal/topf.yaml)"

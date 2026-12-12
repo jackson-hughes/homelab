@@ -25,9 +25,6 @@ spec:
     - kind: ConfigMap
       name: vm-kube-state-metrics-flux-values
       valuesKey: values.yaml
-  # Helm replaces lists, so setting these via values would mean copying the chart's
-  # default endpoint. max_scrape_size is checked before metric relabeling, so the
-  # drop alone can't keep the response under the 16MiB default.
   postRenderers:
     - kustomize:
         patches:
@@ -73,12 +70,8 @@ spec:
           enabled: false
     grafana:
       enabled: true
-      # Route dashboards to folders by ConfigMap annotation.
       sidecar:
         dashboards:
-          # The VM stack overrides this onto /var/lib/grafana/dashboards, where
-          # its emptyDir shadows the directory the chart reserves for
-          # dashboardProviders. Restore the chart default.
           folder: /tmp/dashboards
           folderAnnotation: grafana_folder
           provider:
@@ -114,7 +107,6 @@ spec:
                 path: /var/lib/grafana/dashboards/velero
       dashboards:
         unifi:
-          # DS_UNIFI_POLLER is an undefined variable left by upstream.
           unifi-clients:
             gnetId: 11315
             revision: 9
@@ -293,13 +285,6 @@ spec:
       enabled: true
     kubeApiServer:
       enabled: true
-    # Both are reachable only because infra/metal/control-plane/03-cp-metrics.yaml
-    # sets bind-address=0.0.0.0; Talos defaults them to 127.0.0.1. The chart's default
-    # selector (component: kube-*) already matches the Talos static pods.
-    #
-    # Talos runs these without --tls-cert-file, so each generates a self-signed serving
-    # cert that the cluster CA cannot verify. Replace the chart's default caFile with
-    # insecureSkipVerify; the scrape is still authenticated by the bearer token.
     kubeControllerManager:
       enabled: true
       vmScrape:
@@ -324,10 +309,6 @@ spec:
       enabled: false
     kubelet:
       enabled: true
-      # The chart maps every node label onto every series, which pushes them past
-      # vminsert's -maxLabelsPerTimeseries (40) and silently drops the whole job.
-      # NFD (~78 labels) and KubeVirt's node-labeller (~405) each did it. The
-      # operator sets `node` before this list runs, so the labelmap buys nothing.
       vmScrape:
         spec:
           relabelConfigs:

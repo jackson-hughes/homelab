@@ -1,7 +1,4 @@
 ---
-# containerd only chowns raw-block PVC device nodes to the pod's runAsUser
-# when this is enabled; without it CDI's non-root importer cannot open
-# volumeMode: Block volumes.
 machine:
   files:
     - content: |

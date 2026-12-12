@@ -60,10 +60,8 @@ raw_file="$tmpdir/raw.txt"
 err_file="$tmpdir/err.txt"
 filtered_file="$tmpdir/filtered.txt"
 
-# Fail closed on gh errors (auth, rate limit, pagination). Do not discard stderr.
 set +e
 if [[ "$MODE" == "releases" ]]; then
-  # tag_name only; never use release title (name). Paginate — list order ≠ semver.
   gh api "repos/${REPO}/releases" --paginate \
     -q '.[] | select(.prerelease == false and .draft == false) | .tag_name' \
     >"$raw_file" 2>"$err_file"
@@ -93,7 +91,6 @@ while IFS= read -r tag || [[ -n "${tag:-}" ]]; do
   [[ -z "${tag:-}" ]] && continue
   bare="$tag"
   if [[ -n "$PREFIX" ]]; then
-    # Filter to this tag family only — do not fall through to default v-strip.
     if [[ "$bare" != "$PREFIX"* ]]; then
       continue
     fi

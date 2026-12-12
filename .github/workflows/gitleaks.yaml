@@ -1,7 +1,6 @@
 ---
 name: gitleaks
 
-# No paths filter: secrets can land anywhere, so every PR is scanned.
 on:
   pull_request:
 
@@ -18,8 +17,6 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      # The action annotates the offending diff line on PRs when it finds a
-      # leak (rule id + .gitleaksignore fingerprint, never the secret value).
       pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

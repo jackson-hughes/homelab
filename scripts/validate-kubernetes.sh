@@ -1,27 +1,4 @@
 #!/usr/bin/env bash
-# Validate the Flux kustomize trees: build each entry point with kustomize,
-# check every resource against its schema with kubeconform, and verify that
-# every Flux source/reconciler is covered by a Flux Alert.
-#
-# Used by CI (.github/workflows/kubernetes.yaml) and the pre-commit hook.
-#
-# Schema sources, in lookup order:
-#   1. kubeconform's default catalog (core Kubernetes types)
-#   2. Flux CRD schemas, pinned to FluxInstance.spec.distribution.version in
-#      kubernetes/clusters/homelab/flux-system/flux-instance.yaml
-#   3. the datree CRDs-catalog (FluxInstance / fluxcd.controlplane.io, and
-#      every other CR)
-#
-# Skipped kinds (extend this list rather than reaching for
-# -ignore-missing-schemas, which would also silently skip misspelled kinds):
-#   CustomResourceDefinition  no strict-mode schema exists; the Flux docs'
-#                             validate script skips it too
-#   DiskPool                  the datree catalog only carries openebs.io
-#                             v1beta2 and the repo uses v1beta3; retire the
-#                             skip if diskpool_v1beta3.json appears upstream
-#   VLAgent                   datree's schema is stale: it rejects
-#                             spec.k8sCollector, which is valid in the deployed
-#                             vm-operator chart (0.67.2)
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
@@ -40,7 +17,6 @@ if ! command -v kubeconform >/dev/null; then
   exit 1
 fi
 
-# Match the schemas to the Flux version actually running in the cluster.
 flux_instance=kubernetes/clusters/homelab/flux-system/flux-instance.yaml
 flux_version="v$(awk '
   /^  distribution:/ { in_distribution = 1; next }
@@ -56,11 +32,6 @@ fi
 
 cache_root="${XDG_CACHE_HOME:-$HOME/.cache}"
 
-# kubeconform resolves a directory schema-location using its default template,
-# so the schemas must sit under master-standalone-strict/ inside it. Download
-# to a temp dir and move into place atomically so an interrupted download
-# can't leave a half-populated cache that later runs mistake for a warm one;
-# _definitions.json is the sentinel proving the tarball extracted fully.
 schema_dir="${cache_root}/flux-crd-schemas/${flux_version}"
 if [ ! -f "${schema_dir}/master-standalone-strict/_definitions.json" ]; then
   echo "Downloading Flux ${flux_version} CRD schemas to ${schema_dir}"
@@ -76,14 +47,9 @@ if [ ! -f "${schema_dir}/master-standalone-strict/_definitions.json" ]; then
   trap - EXIT
 fi
 
-# Cache the schemas kubeconform fetches over HTTP (core types and the datree
-# catalog) so repeat runs are fast and work offline.
 kubeconform_cache="${cache_root}/kubeconform-schemas"
 mkdir -p "${kubeconform_cache}"
 
-# The cluster entry point plus the spec.path of every Flux Kustomization it
-# defines, derived so a new Kustomization gets validated without editing this
-# script.
 trees=(kubernetes/clusters/homelab)
 while IFS= read -r flux_path; do
   trees+=("${flux_path#./}")
@@ -122,10 +88,6 @@ for tree in "${trees[@]}"; do
   fi
 done
 
-# Flux Alert.spec.eventSources does not support namespace: "*" (omitting
-# namespace matches only the Alert's own namespace). Verify that every Flux
-# source and reconciler across all trees (including FluxInstance.spec.sync) is
-# covered by an active, unfiltered Alert eventSource.
 if [ "${build_failed}" -eq 0 ]; then
   echo "==> flux alert coverage"
   awk '

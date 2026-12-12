@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# Print the newest homepage chart version from the Helm index of the
-# HelmRepository declared in git (kubernetes/apps/homepage/repository.yaml),
-# so the source of truth stays the manifest. Override with
-# HOMEPAGE_CHART_INDEX=<index.yaml url>.
-# Helm index.yaml: chart key at two spaces; entries are "- " list items.
 set -euo pipefail
 
 index_url="${HOMEPAGE_CHART_INDEX:-}"

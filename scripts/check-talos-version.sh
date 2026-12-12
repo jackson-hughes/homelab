@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Verify that the declared Talos version pin and schematic extensions agree
-# and that the Image Factory can build that combination. Used by CI
-# (.github/workflows/metal.yaml). Does not talk to the cluster.
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"

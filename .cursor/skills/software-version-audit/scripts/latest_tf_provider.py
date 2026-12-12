@@ -38,7 +38,7 @@ def main() -> int:
     declared_major = sys.argv[3] if len(sys.argv) == 4 else None
     try:
         stable = versions(namespace, name)
-    except Exception as exc:  # noqa: BLE001 — surface as lookup failed for agents
+    except Exception as exc:
         print(f"lookup failed: {exc}", file=sys.stderr)
         return 1
     if not stable:

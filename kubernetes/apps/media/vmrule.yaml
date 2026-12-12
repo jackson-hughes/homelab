@@ -12,8 +12,6 @@ spec:
       rules:
         - alert: PlexUnavailable
           expr: kube_statefulset_status_replicas_ready{namespace="media",statefulset="plex"} == 0
-          # Generous: on a restart the container re-checks ownership across the
-          # whole config volume before Plex starts listening.
           for: 15m
           labels:
             severity: warning

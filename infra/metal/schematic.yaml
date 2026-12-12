@@ -1,10 +1,4 @@
 ---
-# siderolabs/i915             Intel GPU driver + firmware. Since Talos 1.9 the
-#                             i915 driver is not in the base image.
-# siderolabs/intel-ice-firmware  Firmware for the Intel `ice` driver (E810-series
-#                             NICs), unused on these nodes. Removing it would
-#                             change the schematic ID.
-# siderolabs/intel-ucode      Intel CPU microcode.
 customization:
     systemExtensions:
         officialExtensions:

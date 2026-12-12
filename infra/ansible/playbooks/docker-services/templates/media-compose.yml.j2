@@ -11,10 +11,10 @@ services:
     sysctls:
       - net.ipv6.conf.all.disable_ipv6=0
     ports:
-      - 6789:6789/tcp # NZBGet
-      - 7878:7878/tcp # Radarr
-      - 8989:8989/tcp # Sonarr
-      - 9696:9696/tcp # Prowlarr
+      - 6789:6789/tcp
+      - 7878:7878/tcp
+      - 8989:8989/tcp
+      - 9696:9696/tcp
     environment:
       - VPN_SERVICE_PROVIDER=mullvad
       - VPN_TYPE=wireguard
