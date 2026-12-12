@@ -21,7 +21,6 @@ spec:
     serviceAccount:
       create: true
 
-    # HOMEPAGE_ALLOWED_HOSTS is required; this value replaces the chart default
     env:
       - name: HOMEPAGE_ALLOWED_HOSTS
         value: "home.ducknet.io"
@@ -56,7 +55,6 @@ spec:
             name: homepage-widget-secrets
             key: plex-token
 
-    # We use HTTPRoute instead of the chart's ingress
     ingress:
       main:
         enabled: false
@@ -131,8 +129,6 @@ spec:
                   password: "{{HOMEPAGE_VAR_NZBGET_PASSWORD}}"
 
       widgets:
-        # The kubernetes widget queries metrics-server unconditionally; re-enable
-        # it once metrics-server is installed on the cluster.
         - search:
             provider: google
             target: _blank

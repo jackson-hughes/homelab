@@ -1,15 +1,4 @@
 ---
-# Local companion to the fast CI checks (.github/workflows/) — not a full
-# mirror: flate test/diff, terraform validate, and the full-history gitleaks
-# scan run only in CI. Setup:
-#   brew bundle
-#   (cd infra/aws && tfenv install)
-#   pre-commit install
-#
-# The kubernetes hook needs network on its first run (and when new resource
-# kinds appear) to fetch JSON schemas; kubeconform caches them for later
-# offline runs. The Talos pin check (scripts/check-talos-version.sh) is
-# CI-only because every run must reach factory.talos.dev.
 repos:
   - repo: https://github.com/gitleaks/gitleaks
     rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e # v8.30.1
@@ -30,9 +19,6 @@ repos:
         files: ^(kubernetes/|scripts/validate-kubernetes\.sh$)
         pass_filenames: false
 
-      # Roots come from scripts/terraform-roots.sh so new stacks are covered
-      # automatically, and failures accumulate so an early root's violation
-      # isn't masked by a clean later one.
       - id: terraform-fmt
         name: terraform fmt -check
         entry: bash -c 'rc=0; while IFS= read -r d; do (cd "${d}" && terraform fmt -check -recursive) || rc=1; done < <(scripts/terraform-roots.sh); exit "${rc}"'

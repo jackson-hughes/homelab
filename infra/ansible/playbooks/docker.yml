@@ -1,10 +1,6 @@
 ---
 - name: Install docker and services
   hosts: docker
-  # Deprecation notice fix but option not yet available on latest ansible?
-  # module_defaults:
-  #   community.docker.docker_container:
-  #     container_default_behaviour: no_defaults
 
   pre_tasks:
     - name: Install packages
@@ -42,7 +38,6 @@
         max-file: "3"
     pip_install_packages:
       - name: docker
-    # - name: docker-compose
 
   tasks:
     - name: media stack

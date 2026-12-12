@@ -54,11 +54,9 @@ spec:
           config:
             region: us-west-000
             s3Url: https://s3.us-west-000.backblazeb2.com
-            # B2 rejects the checksum headers the AWS SDK sends by default.
             checksumAlgorithm: ""
       volumeSnapshotLocation: []
 
-    # CSI snapshots are addressed by VolumeSnapshotClass, not by a VolumeSnapshotLocation.
     snapshotsEnabled: false
 
     deployNodeAgent: true

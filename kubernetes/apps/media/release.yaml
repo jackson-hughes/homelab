@@ -21,27 +21,16 @@ spec:
 
     image:
       tag: "latest"
-      # The chart defaults to IfNotPresent, which would keep serving whichever
-      # `latest` the node first cached. Always makes each pod start re-resolve
-      # the tag; updates therefore land on pod restart, not on a timer.
       pullPolicy: Always
 
     extraEnv:
-      # Inside a pod Plex only sees the pod IP, which is unroutable from the LAN;
-      # without this, clients fall back to the WAN route or Plex Relay. The chart
-      # maps this to the customConnections preference on every start, so it must
-      # be set here rather than in the UI.
       ADVERTISE_IP: "https://192.168.1.41:32400,https://plex.ducknet.io:443"
       TZ: "Europe/London"
 
     service:
       type: LoadBalancer
       annotations:
-        # spec.loadBalancerIP is deprecated in Kubernetes and in this chart;
-        # MetalLB reads this annotation instead.
         metallb.io/loadBalancerIPs: 192.168.1.41
-      # Preserves client source IPs. Plex uses them to distinguish LAN from
-      # remote clients, which drives remote quality limits.
       externalTrafficPolicy: Local
 
     httpRoute:
@@ -61,11 +50,7 @@ spec:
           memory: 2Gi
           ephemeral-storage: 4Gi
         limits:
-          # No CPU limit: throttling causes transcode stutter.
           memory: 8Gi
-          # The chart mounts an emptyDir at /transcode, which counts against
-          # ephemeral-storage. Exceeding this evicts the pod, and the emptyDir is
-          # discarded on reschedule.
           ephemeral-storage: 32Gi
           gpu.intel.com/i915: 1
 
@@ -75,7 +60,5 @@ spec:
           claimName: media-nfs
 
     extraVolumeMounts:
-      # Must match garuda's mount path exactly. Plex stores absolute file paths
-      # in the library database; any other path and every item reads as missing.
       - name: media
         mountPath: /data/plex-media

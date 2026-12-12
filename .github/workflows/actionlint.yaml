@@ -22,9 +22,6 @@ jobs:
 
       - name: Run actionlint
         run: |
-          # The script ref is a commit SHA (tag v1.7.12) for the same
-          # supply-chain reasons the uses: pins are. Download-then-execute so
-          # a failed or truncated fetch can't run a partial script.
           curl -sfL -o "$RUNNER_TEMP/download-actionlint.bash" https://raw.githubusercontent.com/rhysd/actionlint/914e7df21a07ef503a81201c76d2b11c789d3fca/scripts/download-actionlint.bash
           bash "$RUNNER_TEMP/download-actionlint.bash" 1.7.12 "$RUNNER_TEMP"
           "$RUNNER_TEMP/actionlint" -color

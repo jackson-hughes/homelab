@@ -1,24 +1,11 @@
 #!/usr/bin/env bash
-# Restart OpenEBS io-engine pods that are behind the DaemonSet's current
-# template, one node at a time. The DaemonSet is OnDelete, so a chart upgrade
-# leaves these pods on the old version until they are deleted.
-#
-# Before each node: workloads whose volumes have every replica on that node
-# lose their storage while io-engine restarts. The script refuses to run while
-# any exist unless --scale-down is given, which scales those workloads to 0
-# for that node and restores them afterwards.
-#
-# After each node: waits until every pool and volume is Online with no
-# rebuilds before moving on.
-#
-# Usage: scripts/roll-io-engine.sh [--dry-run] [--scale-down]
 set -euo pipefail
 
 ns="openebs"
 ds="openebs-io-engine"
 selector="app=io-engine,openebs.io/release=openebs"
-healthy_timeout=1800 # seconds to wait for volumes after each node
-settle_checks=3      # consecutive healthy checks, 20s apart, before moving on
+healthy_timeout=1800
+settle_checks=3
 
 dry_run=0
 scale_down=0
@@ -42,8 +29,6 @@ log() { printf '%s %s\n' "$(date +%H:%M:%S)" "$*"; }
 volumes_json() { kubectl openebs mayastor get volumes -n "${ns}" -o json; }
 pools_json() { kubectl openebs mayastor get pools -n "${ns}" -o json; }
 
-# Prints one line per problem; empty output means healthy. A failed or
-# unparseable API call is reported as a problem, never as healthy.
 unhealthy() {
   local pools volumes
   if ! pools="$(pools_json)" || ! volumes="$(volumes_json)"; then
@@ -52,8 +37,6 @@ unhealthy() {
   fi
   echo "${pools}" | jq -r '.[] | select(.state.status != "Online") | "pool \(.id): \(.state.status)"' ||
     echo "can't parse pool list"
-  # An unpublished volume (its workload scaled down) has no nexus, so only its
-  # replicas are checked.
   echo "${volumes}" | jq -r '
     if length == 0 then "no volumes listed" else
     .[] | . as $v
@@ -91,8 +74,6 @@ wait_healthy() {
   done
 }
 
-# Workloads (kind/name in namespace, as "ns kind/name") using a volume with no
-# replica outside the given node.
 workloads_on_node() {
   local node="$1" volumes uuids pvcs
   volumes="$(volumes_json)" || exit 1
@@ -122,8 +103,6 @@ workloads_on_node() {
   done | sort -u
 }
 
-# Label selector for a workload's pods. Fails on an empty one, which would match
-# every pod in the namespace.
 pod_selector() {
   local sel
   sel="$(kubectl get -n "$1" "$2" -o json | jq -r '.spec.selector.matchLabels // {} | to_entries | map("\(.key)=\(.value)") | join(",")')"
@@ -167,7 +146,6 @@ if [ "${blocked}" -eq 1 ] && [ "${scale_down}" -eq 0 ]; then
 fi
 [ "${dry_run}" -eq 1 ] && exit 0
 
-# "ns kind/name replicas" lines still to restore; printed if the script dies.
 scaled=""
 restore_hint() {
   [ -n "${scaled}" ] || return 0

@@ -5,9 +5,6 @@ metadata:
   namespace: inteldeviceplugins-system
 spec:
   releaseName: intel-device-plugins-operator
-  # Upstream: "The default operator deployment depends on NFD and cert-manager.
-  # Those components have to be installed to the cluster before the operator can
-  # be deployed."
   dependsOn:
     - name: cert-manager
       namespace: cert-manager

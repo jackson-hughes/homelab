@@ -30,9 +30,6 @@ spec:
 
     - name: velero-backups
       rules:
-        # Not velero_backup_last_status: the schedule controller resets it to 1 every minute, so a 0 never lasts long enough to fire.
-        # Fires while the latest failure is newer than the latest success; unscheduled backups have no success timestamp and never fire.
-        # `> 0` drops the fresh zero-valued series a Velero restart creates, which tlast_change_over_time would count as a change.
         - alert: VeleroBackupFailed
           expr: |
             max by (schedule) (tlast_change_over_time(({__name__=~"velero_backup_(failure|partial_failure)_total"} > 0)[24h:1m]))
@@ -44,7 +41,6 @@ spec:
             summary: "Latest backup for schedule {{ $labels.schedule }} did not complete"
             description: "A backup from schedule {{ $labels.schedule }} finished Failed or PartiallyFailed and none has succeeded since. Check `velero backup describe` and the DataUpload objects."
 
-        # Velero exports no in-progress gauge; attempts minus outcomes is the number of backups still running.
         - alert: VeleroBackupSlow
           expr: |
             sum by (schedule) (velero_backup_attempt_total{schedule!=""})

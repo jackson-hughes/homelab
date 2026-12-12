@@ -6,7 +6,6 @@ metadata:
 spec:
   accessModes:
     - ReadWriteMany
-  # Empty string opts out of the default StorageClass (mayastor-1).
   storageClassName: ""
   volumeName: media-nfs
   resources:

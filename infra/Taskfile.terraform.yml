@@ -1,7 +1,4 @@
 ---
-# https://taskfile.dev
-# Shared by infra/aws and infra/backblaze.
-
 version: '3'
 
 tasks:
