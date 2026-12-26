@@ -28,6 +28,12 @@ spec:
         app.kubernetes.io/name: usenet
     spec:
       evictionStrategy: None
+      livenessProbe:
+        guestAgentPing: {}
+        initialDelaySeconds: 300
+        periodSeconds: 30
+        timeoutSeconds: 10
+        failureThreshold: 5
       domain:
         cpu:
           cores: 4
