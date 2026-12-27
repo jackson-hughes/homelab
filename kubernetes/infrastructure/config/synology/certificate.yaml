@@ -1,0 +1,13 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: synology-tls
+spec:
+  secretName: synology-tls
+  issuerRef:
+    name: letsencrypt-cloudflare
+    kind: ClusterIssuer
+  dnsNames:
+    - storage.ducknet.io
+  privateKey:
+    rotationPolicy: Always
