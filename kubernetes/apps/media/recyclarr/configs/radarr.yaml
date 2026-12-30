@@ -1,0 +1,5 @@
+radarr:
+  movies:
+    base_url: http://usenet.media.svc.cluster.local:7878
+    api_key: !env_var RADARR_API_KEY
+    enabled: false

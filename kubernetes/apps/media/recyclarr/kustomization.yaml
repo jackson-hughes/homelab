@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: media
+resources:
+  - repository.yaml
+  - externalsecret.yaml
+  - release.yaml
+generatorOptions:
+  # Helm values reference this ConfigMap by name. Recyclarr reloads the mounted files.
+  disableNameSuffixHash: true
+configMapGenerator:
+  - name: recyclarr-configs
+    files:
+      - configs/sonarr.yaml
+      - configs/radarr.yaml
