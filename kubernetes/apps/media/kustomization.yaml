@@ -12,5 +12,6 @@ resources:
   - service-usenet-ssh.yaml
   - repository.yaml
   - release.yaml
+  - recyclarr
   - vmrule.yaml
   - backup-schedules.yaml

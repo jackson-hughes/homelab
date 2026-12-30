@@ -1,0 +1,79 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: recyclarr
+spec:
+  releaseName: recyclarr
+  chart:
+    spec:
+      chart: recyclarr
+      version: "9.3.0"
+      sourceRef:
+        kind: HelmRepository
+        name: recyclarr
+  interval: 24h
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  values:
+    apiKey:
+      existingSecret: recyclarr-credentials
+    auth:
+      local:
+        username: admin
+        password:
+          existingSecret: recyclarr-credentials
+
+    configs:
+      existingConfigMap: recyclarr-configs
+    settings:
+      content: |
+        server:
+          schedule:
+            enabled: false
+
+    env:
+      - name: TZ
+        value: Europe/London
+      - name: SONARR_API_KEY
+        valueFrom:
+          secretKeyRef:
+            name: recyclarr-credentials
+            key: sonarr-api-key
+      - name: RADARR_API_KEY
+        valueFrom:
+          secretKeyRef:
+            name: recyclarr-credentials
+            key: radarr-api-key
+
+    persistence:
+      state:
+        enabled: true
+        storageClass: mayastor-2
+        size: 1Gi
+      data:
+        # Keep the guide cache across restarts. Recyclarr can rebuild it after a restore.
+        enabled: true
+        storageClass: mayastor-1
+        size: 2Gi
+        labels:
+          velero.io/exclude-from-backup: "true"
+
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
+      limits:
+        memory: 512Mi
+
+    httpRoute:
+      enabled: true
+      parentRefs:
+        - name: traefik-gateway
+          namespace: traefik
+          sectionName: websecure
+      hostnames:
+        - recyclarr.ducknet.io
