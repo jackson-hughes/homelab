@@ -16,17 +16,28 @@ permissions:
   contents: read
 
 env:
-  TOPF_VERSION: v0.6.0
-  TALOSCTL_VERSION: v1.13.9
+  TOPF_VERSION: v0.7.0
 
 jobs:
   validate:
+    strategy:
+      matrix:
+        target: [v1.13.14, v1.14.9, pinned]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - run: ./scripts/check-talos-version.sh
+      - name: Select upgrade step and check extensions
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          if [ "$TARGET" != pinned ]; then
+            sed -i "s/^talosVersion:.*/talosVersion: $TARGET/" infra/metal/topf.yaml
+          fi
+          ./scripts/check-talos-version.sh
+          pin="$(awk '/^talosVersion:/{gsub(/["'\'']/, "", $2); print $2; exit}' infra/metal/topf.yaml)"
+          echo "TALOSCTL_VERSION=$pin" >> "$GITHUB_ENV"
 
       - name: Install topf and talosctl
         run: |
@@ -53,17 +64,26 @@ jobs:
           mkdir -p "${out}"
           topf render --topfconfig infra/metal/topf.yaml -o "${out}"
 
-          pin="$(awk '/^talosVersion:/{gsub(/["'\'']/, "", $2); print $2; exit}' infra/metal/topf.yaml)"
-          expected_image="factory.talos.dev/metal-installer/${schematic_id}:${pin}"
+          expected_image="factory.talos.dev/metal-installer/${schematic_id}:${TALOSCTL_VERSION}"
           shopt -s nullglob
           files=("${out}"/*.yaml)
           if [ "${#files[@]}" -eq 0 ]; then
             echo "error: topf render wrote no yaml files to ${out}" >&2
             exit 1
           fi
+          while read -r host; do
+            test -s "${out}/${host}.yaml"
+          done < <(awk '/- host:/{print $3}' infra/metal/topf.yaml)
           for f in "${files[@]}"; do
             talosctl validate --config "${f}" --mode metal
-            if ! grep -q "${expected_image}" "${f}"; then
+            # A default disk or control-plane taint still passes schema validation.
+            grep -Fq '/dev/disk/by-id/nvme-eui.' "$f"
+            grep -Fq 'destination: /var/local' "$f"
+            if grep -Eq '/dev/sda|exclude-from-external-load-balancers|node-role.kubernetes.io/control-plane: NoSchedule' "$f"; then
+              echo "error: unexpected install disk, label or taint in $f" >&2
+              exit 1
+            fi
+            if ! grep -Fq "${expected_image}" "${f}"; then
               echo "error: ${f} does not contain ${expected_image}" >&2
               exit 1
             fi
