@@ -13,7 +13,9 @@ topf apply --topfconfig infra/metal/topf.yaml --mode no-reboot --nodes-filter '^
 
 Leave `--confirm` on. Never `talosctl patch mc` or `talosctl apply-config` outside TOPF.
 
-After `topf upgrade`, run `topf apply` to persist `machine.install.image`.
+After `topf upgrade`, review and apply the new configuration to persist the installer image.
+
+**Upgrading from 1.13?** Follow the [Helios runbook](upgrade.md) before using the checked-in target. Do not skip 1.14.
 
 ## Kubernetes upgrades
 
@@ -31,7 +33,7 @@ A stale pin makes the next apply revert control-plane images.
 Boot the machine with the factory ISO for [`schematic.yaml`](schematic.yaml) + `talosVersion` and wait for the maintenance API on its install NIC. Get the ID with `topf schematic-ids --topfconfig infra/metal/topf.yaml` (`factory.talos.dev/image/<id>/<talos-version>/metal-amd64.iso`).
 
 1. Add the node to `topf.yaml` (`role: worker`)
-2. Add `node/helios-04/01-install.yaml` with that node’s `machine.install.disk`
+2. Add `node/helios-04/01-install.yaml` with that node’s unique disk by-id path (copy an existing install template)
 3. If the NIC is not `enp110s0`, add a `node/helios-04/` `LinkConfig` override
 4. Apply only that node:
 
