@@ -87,6 +87,12 @@ spec:
       name: "*"
       namespace: victoria-metrics
 
+    - kind: HelmRepository
+      name: "*"
+      namespace: blackbox-exporter
+    - kind: HelmRelease
+      name: "*"
+      namespace: blackbox-exporter
     - kind: GitRepository
       name: "*"
       namespace: garage

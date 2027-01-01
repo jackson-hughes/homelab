@@ -12,6 +12,11 @@ spec:
       - matchers:
           - alertname = InfoInhibitor
         receiver: blackhole
+      # The Blackbox rules distinguish missing probes from an exporter outage.
+      - matchers:
+          - alertname = TargetDown
+          - job =~ "blackbox-exporter|blackbox-probe"
+        receiver: blackhole
       - matchers:
           - reportingcontroller =~ ".+"
         receiver: pushover-flux
@@ -36,6 +41,12 @@ spec:
             key: user_key
           send_resolved: false
   inhibit_rules:
+    - source_matchers:
+        - alertname = BlackboxCertificateExpiryCritical
+      target_matchers:
+        - alertname = BlackboxCertificateExpiringSoon
+      equal:
+        - target
     - source_matchers:
         - alertname = InfoInhibitor
       target_matchers:

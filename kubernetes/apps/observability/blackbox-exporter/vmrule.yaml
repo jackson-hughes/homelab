@@ -1,0 +1,66 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: blackbox-exporter
+  labels:
+    app.kubernetes.io/part-of: blackbox-exporter
+    app.kubernetes.io/component: monitoring
+spec:
+  groups:
+    - name: blackbox-availability
+      rules:
+        - alert: BlackboxProbeFailed
+          # Keep the response code as the value, falling back to zero before HTTP.
+          expr: |
+            (probe_http_status_code{job="blackbox-probe"}
+              and on (target) (probe_success{job="blackbox-probe"} == 0))
+            or on (target) (probe_success{job="blackbox-probe"} == 0)
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "HTTPS probe failed for {{ $labels.target }}"
+            description: 'Checks have failed for 5 minutes. {{ if $value }}Last HTTP status was {{ $value }}.{{ else }}No HTTP response was received. Check DNS, connectivity and TLS.{{ end }}'
+
+        - alert: BlackboxProbeMissing
+          # Keep one absent() per expected target so a deleted VMProbe is detected.
+          expr: |
+            (
+              absent(probe_success{job="blackbox-probe",target="storage.ducknet.io"})
+              or absent(probe_success{job="blackbox-probe",target="grafana.ducknet.io"})
+            ) and on () (up{job="blackbox-exporter"} == 1)
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "No HTTPS probe results for {{ $labels.target }}"
+            description: "Blackbox Exporter is reachable but probe results have been missing for 10 minutes. Check the VMProbe and VMAgent scrape."
+
+        - alert: BlackboxExporterDown
+          expr: absent(up{job="blackbox-exporter"} == 1)
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Blackbox Exporter is unavailable"
+            description: "No successful exporter scrape for 10 minutes. HTTPS and certificate checks may be unavailable."
+
+    - name: blackbox-certificates
+      rules:
+        - alert: BlackboxCertificateExpiringSoon
+          expr: probe_ssl_earliest_cert_expiry{job="blackbox-probe"} - time() < 14 * 24 * 3600
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "TLS certificate on {{ $labels.target }} expires in under 14 days"
+            description: "The earliest certificate in the served chain expires in {{ $value | humanizeDuration }}. Check renewal and installation."
+
+        - alert: BlackboxCertificateExpiryCritical
+          expr: probe_ssl_earliest_cert_expiry{job="blackbox-probe"} - time() < 7 * 24 * 3600
+          for: 1h
+          labels:
+            severity: critical
+          annotations:
+            summary: "TLS certificate on {{ $labels.target }} expires in under 7 days"
+            description: "The earliest certificate in the served chain expires in {{ $value | humanizeDuration }}. Check renewal and installation."
